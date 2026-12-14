@@ -120,8 +120,9 @@ Serve `web/` with any static server. To rebuild for a new network snapshot: harv
 Install every third-party package with `pip install -r requirements.txt`.
 
 Where the operator's own path should guide the snapping, run `pipeline/snap_guided.py`, then
-`pipeline/fix_legs.py`, and point `CHENNAI_ONE_SNAP_CACHE` at the result before
-`pipeline/build_map_layers.py`.
+`pipeline/fix_legs.py` (each takes `--from` and `--to` cache dirs), and copy the result into
+`pipeline/snap_cache_<YYYYMMDD>`: that is the cache `refresh.sh` hands to `snap_routes.py` and
+`build_gtfs_clean.py`.
 
 ## Method notes
 
