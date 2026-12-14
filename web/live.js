@@ -41,6 +41,12 @@
   const SAVE = !!(navigator.connection && navigator.connection.saveData);
   const CALM = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const POLL_MS = SAVE ? 40000 : 15000;   // deltas are a few hundred bytes: phones too
+  /* A server with no delta service answers every poll with the whole file (delta.js falls back
+     after two misses). The file is ~120 KB gzipped, so poll it half as often there: the positions
+     are a little older, and a rider's data lasts twice as long. */
+  const POLL_SLOW = SAVE ? 60000 : 30000;
+  const deltaWorks = () => !!(FEEDSRC && FEEDSRC.ok);
+  const pollEvery = () => (deltaWorks() ? POLL_MS : POLL_SLOW);
   /* MTC's own service types, as its tracking names them on each bus (servicetype): Ordinary,
      LF Bus (D), Deluxe, Express, Small Bus, Ladies Only, Deluxe (EV), AC (EV), and Premium. Every
      AC bus MTC runs is electric. The collector folds the name into flags (mtcits_collector.flags_of);
@@ -931,10 +937,12 @@
     ensureStops().then(() => { for (const tr of TRACK.values()) tr.ready = false; GEO.clear(); });
     poll();
     clearInterval(pollT);
-    // every 10 s while a bus or route is open (the collector polls those every 15 s), else POLL_MS
+    // every 10 s while a bus or route is open (the collector polls those every 15 s), else pollEvery();
+    // the fast poll is only worth it when a delta is a few hundred bytes, not the whole file
     let lastPoll = Date.now();
     pollT = setInterval(() => {
-      if (watchSn() || Date.now() - lastPoll >= POLL_MS - 500) { lastPoll = Date.now(); poll(); }
+      const fast = deltaWorks() && watchSn();
+      if (fast || Date.now() - lastPoll >= pollEvery() - 500) { lastPoll = Date.now(); poll(); }
     }, 10000);
     if (!running) { running = true; requestAnimationFrame(loop); }
     pill();
