@@ -1,0 +1,10 @@
+# Third-party packages. Every other script in server/ and pipeline/ uses only
+# Python's standard library.
+#
+# pipeline/refresh.sh and its helpers: route and track geometry
+shapely
+pyproj
+
+# server/share_api.py (the share link and social card service)
+# The version pinned in server/share.Dockerfile, where the image is built.
+pillow==11.0.0

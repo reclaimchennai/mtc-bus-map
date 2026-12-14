@@ -30,16 +30,21 @@ read our copy, so visitors never call either service. Fares are MTC's own publis
 
 ```
 web/       the app as served (MapLibre GL, no build step); it loads ../assets/busmap/
-  bus3d/                   the 3D bus models' sprite atlas
-  pwa/ sw.js manifest.webmanifest   installable app
   index.html app.js        route explorer
-  buses.js iso.js          livery artwork and the 3D bus models (canvas, no image files)
-  db/index.html            the dashboard (data.json is generated on the server)
   live.js                  live buses + live arrivals
   traffic.js               observed-speed layer
-  data/                    routes, stops, timings, segment geometry (see below)
+  buses.js iso.js          livery artwork and the 3D bus models (canvas, no image files)
+  db/index.html            the dashboard (data.json is generated on the server)
+  data/                    routes, stops, timings, fares, segment geometry (see below)
+  bus3d/                   the 3D bus models' sprite atlas (models, atlas.json, atlas@1x/@2x)
+  pwa/                     home-screen icons (apple-touch-icon, 192, 512, maskable, icon.svg)
+  sw.js manifest.webmanifest   installable app (service worker, manifest)
+  delta.js                 an unused copy of assets/busmap/delta.js; the page loads that one
 assets/busmap/  shared by the city bus maps: card styles, cables, the feed's delta decoding,
                 the picked-bus effect
+  busmap.css busmap.js     card styles, and the shared chrome (search, layers, locate, hour dials)
+  cables.js selfx.js       card cables, the picked-bus effect
+  delta.js                 the live feed: the whole file once, then only what changed
 server/    runs on the web host
   mtcits_collector.py      live buses from MTC's commuter site, direction by direction (trip,
                            stop times, GPS), merged with Chalo's fresher positions; writes
@@ -58,6 +63,14 @@ server/    runs on the web host
   daily_harvest.py         new network snapshots + the day's bus roster (05:30 IST)
   db_build.py              dashboard data: fleet, speeds, bunching, crowding, roster
   report_api.py            rider reports (POST /api/report, GET /api/recent)
+  mtc-reports.sh           runs report_api.py in a container
+  share_api.py             short links (/r /s /b) and social cards (/og), drawn with Pillow
+  mtc-share.sh             runs share_api.py in a container
+  share.Dockerfile         python + Pillow + libraqm, so Tamil renders on the cards
+  bus_build.py             one bus over time for the dashboard's "Single bus" view
+  bus_types.py             MTC's service types and buses with no trip, for the dashboard
+  session.env.example      Chennai One session for the older collector
+  chalo_routes.json        the route variants the Chalo collector polls
   fare_harvest.py          every class's fare per stop pair (/frfs/search quotes all classes at once)
   harvest_fast.py api.py   timetable harvest for a new snapshot
   live_sweep.py            one raw fleet-wide capture
@@ -66,7 +79,15 @@ pipeline/  snapshot -> GTFS + map layers
   refresh.sh               the whole chain for one snapshot date
   build_gtfs_clean.py      GTFS for MTC / CMRL / suburban
   snap_routes.py snap_rail.py   road and track matching
-  build_map_layers.py build_timings.py build_live_assets.py build_pr_bundle.py
+  snap_guided.py           re-snap a route on the operator's own path, leg by leg
+  fix_legs.py              replace a leg that loops round a divided road with that path
+  build_map_layers.py      the map's route, stop and rail layers
+  build_timings.py         first/last/frequency/hourly departures per working
+  build_live_assets.py     stop_dist.json and seg_geo.json for observed speeds
+  build_share_index.py     compact routes, stops and water for the share cards
+  build_pr_bundle.py       stage our feeds in a ChennaiGTFS checkout
+  enrich_from_cumta.py     station codes, entrances, CMRL fares, suburban service days
+  fit_rail_shapes.py       cut each rail trip's shape to run first stop to last
   build_fare_tables.py     fare tables published in ChennaiGTFS data/chennai-one/fares
   build_official_fares.py  MTC's published stage fares (mtcbus.tn.gov.in/Home/fares) and the
                            official fare stage of every stop
@@ -96,6 +117,12 @@ python3 live_speeds.py --stops ../web/data/route_stops.json --archive archive --
 
 Serve `web/` with any static server. To rebuild for a new network snapshot: harvest it with
 `server/harvest_fast.py`, then `pipeline/refresh.sh <YYYYMMDD>` (needs `shapely`, `pyproj`).
+Install every third-party package with `pip install -r requirements.txt`.
+
+Where the operator's own path should guide the snapping, run `pipeline/snap_guided.py`, then
+`pipeline/fix_legs.py` (each takes `--from` and `--to` cache dirs), and copy the result into
+`pipeline/snap_cache_<YYYYMMDD>`: that is the cache `refresh.sh` hands to `snap_routes.py` and
+`build_gtfs_clean.py`.
 
 ## Method notes
 
@@ -161,7 +188,10 @@ The notes below the first two describe the Chalo-only collector (Oct-Nov 2026).
 `mtc_routes.geojson` (route lines), `route_stops.json` (stops per working, keyed by route code),
 `timings.json` (first/last/frequency/hourly departures per working), `bus_stops.geojson`,
 `bus_termini.geojson`, `metro_lines.geojson`, `metro_stations.geojson`, `stop_dist.json`
-(each stop's distance along its route), `seg_geo.json` (stop-to-stop road segments).
+(each stop's distance along its route), `seg_geo.json` (stop-to-stop road segments),
+`bus_stop_sides.geojson` (a pin for each side of the road at street zoom),
+`mtc_fares_official.json` (MTC's published stage fares, stage of every stop),
+`share_index.json` (compact routes, stops and water for the share cards).
 Built from the Chennai One network snapshot of 17 October 2026.
 Not in the repo: the spoken stop announcements (`web/audio/`, 178 MB of generated clips), the bus
 gallery (`web/buses/`) and everything the server generates (`web/live/`, `routes_lite.geojson`).
