@@ -3,7 +3,7 @@
 
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no, interactive-widget=resizes-content">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <title>Chennai MTC Bus Explorer</title>
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Chennai MTC Buses">
@@ -31,6 +31,8 @@
   <!-- one look for every bus network (Delhi is the reference): ../assets/busmap/ -->
   <link rel="stylesheet" href="../assets/busmap/busmap.css?v=12">
   <style>:root { --c-route:#2563eb; }  /* MTC's route tags stay blue */
+    /* keyboard focus on a search result row, for people who tab through the list */
+    #results .it:focus-visible { outline: 2px solid var(--c-route); outline-offset: -2px; border-radius: 8px; }
     /* the bus in 3D on its card (live.js hero3D) */
     .lv-hero { position: relative; min-height: 150px; }
     /* "Hide buses not on a trip": filled grey with white text while it is in force, as Accessible only is blue */
@@ -100,7 +102,7 @@
     <div class="ptop">
       <h1>Chennai MTC Buses</h1>
       <div id="searchbox">
-        <input id="q" type="search" placeholder="Route, stop or bus number…" autocomplete="off">
+        <input id="q" type="search" placeholder="Route, stop or bus number…" aria-label="Search routes, stops and buses" autocomplete="off">
         <svg class="si" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/></svg>
       </div>
     </div>
@@ -118,7 +120,7 @@
 
   <script src="../assets/busmap/busmap.js?v=5"></script>
   <script src="../assets/busmap/cables.js?v=4b"></script>
-  <script src="app.js?v=202611162111"></script>
+  <script src="app.js?v=202612141545"></script>
   <script src="buses.js?v=4"></script>
   <script src="iso.js?v=3"></script>
   <script src="../assets/busmap/delta.js?v=1b"></script>
