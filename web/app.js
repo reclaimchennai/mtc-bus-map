@@ -657,6 +657,8 @@ function openTerminus(f) {
 
 /* ── search ── */
 const rkey = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+/* A stop name goes into an attribute here: &, <, > and quotes would break it or be read out. */
+const escAttr = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 function renderHint() { $('results').innerHTML = '<div class="hint">Type a route number (e.g. <b>5B</b>, <b>21G</b>, <b>M1</b>), a stop name (e.g. <b>Adyar</b>) or a bus number (e.g. <b>K5657</b>). Or explore the map — tap a stop for its buses, tap a line to trace a route.</div>'; }
 renderHint();
 $('q').addEventListener('input', () => {
@@ -673,7 +675,7 @@ $('q').addEventListener('input', () => {
     ((f.properties['Stop Name'] || '') + ' ' + (f.properties.alt || '')).toLowerCase().includes(v)).slice(0, 20);
   let h = '';
   if (rts.length) h += '<div class="grp">Routes</div>' + rts.map(e => `<div class="it" role="button" tabindex="0" data-r="${e.name}">${tagHTML(e.name, e.category)}<span>${e.source || ''} → ${e.dest || ''}</span></div>`).join('');
-  if (sts.length) h += '<div class="grp">Stops</div>' + sts.map((f, i) => `<div class="it" role="button" tabindex="0" data-s="${i}"><svg width="15" height="15" viewBox="0 0 24 24" style="color:var(--red);flex:0 0 auto" fill="currentColor"><path d="M12 2a8 8 0 0 0-8 8c0 5.4 8 12 8 12s8-6.6 8-12a8 8 0 0 0-8-8zm0 11a3 3 0 1 1 0-6 3 3 0 0 1 0 6z"/></svg><span>${f.properties['Stop Name']}<div class="sub">${parseRoutes(f.properties['route name']).join(', ')}</div></span></div>`).join('');
+  if (sts.length) h += '<div class="grp">Stops</div>' + sts.map((f, i) => `<div class="it" role="button" tabindex="0" data-s="${i}" aria-label="${escAttr(f.properties['Stop Name'] || 'Bus stop')}"><svg width="15" height="15" viewBox="0 0 24 24" style="color:var(--red);flex:0 0 auto" fill="currentColor"><path d="M12 2a8 8 0 0 0-8 8c0 5.4 8 12 8 12s8-6.6 8-12a8 8 0 0 0-8-8zm0 11a3 3 0 1 1 0-6 3 3 0 0 1 0 6z"/></svg><span>${f.properties['Stop Name']}<div class="sub">${parseRoutes(f.properties['route name']).join(', ')}</div></span></div>`).join('');
   $('results').innerHTML = h || '<div class="hint">No matches.</div>';
   const activate = (el, run) => {
     el.addEventListener('click', run);
