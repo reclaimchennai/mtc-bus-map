@@ -60,7 +60,9 @@ const BUSDELTA = (() => {
     }
     // one request chain at a time: a second caller waits for the same answer
     const get = () => busy || (busy = step().finally(() => { busy = null; }));
-    return { get, full, stats, get t() { return snap && snap.t; } };
+    // ok: this server has answered a delta at least once. No: every get() is the whole file,
+    // so the page can poll less often (live.js).
+    return { get, full, stats, get ok() { return deltaOk; }, get t() { return snap && snap.t; } };
   }
   return { feed };
 })();
